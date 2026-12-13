@@ -59,11 +59,12 @@ for the exact trust boundary and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 for the data flow.
 
 The separate public landing page uses our self-hosted Umami instance for
-aggregate page, bounded CTA, section, scroll-depth, and engaged-time events. It
-respects Do Not Track and Global Privacy Control, sets no analytics cookies, and
-never receives source-file contents or workspace actions. URLs are reduced to
-the landing root plus safe, bounded standard UTM values, and referrer paths are
-removed before sending.
+aggregate page, bounded CTA, section, scroll-depth, and engaged-time events, and
+records heatmaps and session replays of the landing page with every input masked.
+It respects Do Not Track and Global Privacy Control, sets no analytics cookies,
+and never receives source-file contents or workspace actions. Page-view and event
+URLs are reduced to the landing root plus safe, bounded standard UTM values, and
+referrer paths are removed before sending.
 
 ## Quick start
 

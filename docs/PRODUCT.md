@@ -126,6 +126,7 @@ The project should next learn whether users:
 
 The workspace has no analytics. Aggregate, cookie-free analytics on the separate
 public landing page measure page visits and a bounded set of CTA, section,
-scroll-depth, and engaged-time events. Product learning still relies on issues,
+scroll-depth, and engaged-time events, plus heatmaps and session replays of that
+page with every input masked. Product learning still relies on issues,
 launch feedback, and explicit user reports because no file or workspace actions
 are collected.

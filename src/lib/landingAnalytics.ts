@@ -158,6 +158,39 @@ export function startLandingAnalytics({
   script.addEventListener('load', flush);
   flush();
 
+  // Heatmaps and session replay: Umami's recorder.js, added once the page has loaded and the browser is idle. Inputs
+  // are masked and sampling is set on the Umami server. Only on the production landing root and never inside Umami's
+  // heatmap view (an iframe). Every way into /app is a full page load (plain links; App.tsx picks the workspace from
+  // the path), so the recorder never runs in the workspace.
+  let recorderTimer: number | undefined;
+  const addRecorder = () => {
+    if (window.location.pathname !== '/' || privacySignalEnabled(navigator)) return;
+    if (document.querySelector('script[data-dataskein-landing-recorder]')) return;
+    const recorder = document.createElement('script');
+    recorder.async = true;
+    recorder.src = scriptUrl.replace(/\/script\.js$/, '/recorder.js');
+    recorder.dataset.websiteId = websiteId;
+    recorder.dataset.dataskeinLandingRecorder = 'true';
+    document.head.append(recorder);
+  };
+  const whenIdle = () => {
+    // Safari has no requestIdleCallback; a short delay after load does the same job there.
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(addRecorder, { timeout: 4000 });
+    } else {
+      recorderTimer = window.setTimeout(addRecorder, 1500);
+    }
+  };
+  const recorderAllowed =
+    window.location.hostname === 'dataskein.vercel.app' &&
+    window.location.pathname === '/' &&
+    window.self === window.top &&
+    /\/script\.js$/.test(scriptUrl);
+  if (recorderAllowed) {
+    if (document.readyState === 'complete') whenIdle();
+    else window.addEventListener('load', whenIdle, { once: true });
+  }
+
   const handleClick = (event: MouseEvent) => {
     const element = (event.target as Element | null)?.closest<HTMLElement>(
       '[data-analytics-action]',
@@ -205,6 +238,8 @@ export function startLandingAnalytics({
     document.removeEventListener('click', handleClick);
     window.removeEventListener('scroll', handleScroll);
     window.clearInterval(interval);
+    window.removeEventListener('load', whenIdle);
+    if (recorderTimer) window.clearTimeout(recorderTimer);
     observer.disconnect();
   };
 }

@@ -59,8 +59,10 @@ access external sources. Initial table inspection reads its columns and at most
 
 The workspace has no analytics SDK, remote connector, upload endpoint, or
 dynamic extension installer. The public landing route alone loads a self-hosted
-Umami tracker for aggregate landing-page events; it never receives file contents
-or workspace actions. A browser extension, compromised device, malicious
+Umami tracker for aggregate landing-page events and Umami's recorder for heatmaps
+and session replays of the landing page (inputs masked); neither ever receives
+file contents or workspace actions, because every way into `/app` is a full page
+load and the workspace loads no analytics code. A browser extension, compromised device, malicious
 dependency, or compromised hosting origin remains outside this guarantee; see
 the threat model.
 

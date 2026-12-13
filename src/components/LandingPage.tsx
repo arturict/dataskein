@@ -398,8 +398,9 @@ export function LandingPage() {
             <h2>Your data has no trip to make.</h2>
             <p>
               Queries run in one local browser worker. The workspace has no analytics or file
-              telemetry; this public landing page sends cookie-free, aggregate usage events to our
-              self-hosted Umami instance and never receives your source files.
+              telemetry; this public landing page sends cookie-free usage events, heatmaps and
+              session replays with masked inputs to our self-hosted Umami instance in Switzerland
+              and never receives your source files.
             </p>
             <a
               href="https://github.com/arturict/dataskein/blob/main/docs/THREAT_MODEL.md"
