@@ -54,7 +54,9 @@ The evidence, competitor comparison, and scope decision are documented in
 - No account, workspace analytics, cookies, upload endpoint, or remote database connector
 
 Source files are registered with DuckDB-Wasm through the browser File API.
-DataSkein does not intentionally transmit them. See [SECURITY.md](SECURITY.md)
+DataSkein does not intentionally transmit them. The JSON and Parquet readers
+that DuckDB-Wasm would otherwise download from a DuckDB server are served with
+the app. See [SECURITY.md](SECURITY.md)
 for the exact trust boundary and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 for the data flow.
 
@@ -68,7 +70,8 @@ referrer paths are removed before sending.
 
 ## Quick start
 
-Requirements: Node.js 22 or newer and pnpm 11.7.
+Requirements: pnpm 12 and a current Node.js LTS release (22.22, 24.15, 26, or
+newer).
 
 ```bash
 pnpm install --frozen-lockfile

@@ -36,6 +36,7 @@ rewrites `/app` to the static entry document.
 - `src/engine/duckdb.ts`: worker lifecycle, browser file registration, bounded
   CSV dialect detection, explicit read-only DuckDB attachment, catalog queries,
   profiles, and safe CSV export
+- `src/lib/values.ts`: conversion of Arrow values to the text shown in previews
 - `src/lib/sql.ts`: identifier and literal quoting, recipe compilation, chart
   queries, and formula neutralization
 - `src/components/Workspace.tsx`: product state and explicit transformation
@@ -57,8 +58,9 @@ tables can be inspected in this release because evaluating stored view SQL may
 access external sources. Initial table inspection reads its columns and at most
 250 rows without an automatic full row count or profile scan.
 
-The workspace has no analytics SDK, remote connector, upload endpoint, or
-dynamic extension installer. The public landing route alone loads a self-hosted
+The workspace has no analytics SDK, remote connector, or upload endpoint. The
+signed DuckDB extensions for JSON and Parquet are served from the application's
+own origin instead of being downloaded from a DuckDB server. The public landing route alone loads a self-hosted
 Umami tracker for aggregate landing-page events and Umami's recorder for heatmaps
 and session replays of the landing page (inputs masked); neither ever receives
 file contents or workspace actions, because every way into `/app` is a full page
