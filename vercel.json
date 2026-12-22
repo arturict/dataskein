@@ -39,7 +39,7 @@
       ]
     },
     {
-      "source": "/assets/(.*)",
+      "source": "/(assets|duckdb-extensions)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

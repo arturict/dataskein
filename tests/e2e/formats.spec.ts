@@ -131,14 +131,24 @@ test('DuckDB catalog stays usable at a compact mobile viewport without console e
   expect(consoleErrors).toEqual([]);
 });
 
-test('opens JSON, JSONL, and an Apache Parquet interoperability fixture', async ({ page }) => {
+test('opens JSON, JSONL, and an Apache Parquet interoperability fixture without leaving the origin', async ({
+  page,
+}) => {
   test.setTimeout(120_000);
+  const externalRequests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).origin !== 'http://127.0.0.1:4184') {
+      externalRequests.push(request.url());
+    }
+  });
   await page.goto('/app');
   await page.locator('input[type=file]').setInputFiles([
     {
       name: 'records.json',
       mimeType: 'application/json',
-      buffer: Buffer.from('[{"id":1,"team":"green"},{"id":2,"team":"orange"}]'),
+      buffer: Buffer.from(
+        '[{"id":1,"team":"green","tags":["new","paid"]},{"id":2,"team":"orange","tags":[]}]',
+      ),
     },
     {
       name: 'events.jsonl',
@@ -159,6 +169,13 @@ test('opens JSON, JSONL, and an Apache Parquet interoperability fixture', async 
   await expect(
     page.getByRole('button', { name: /alltypes_dictionary\.parquet 2 rows/ }),
   ).toBeVisible();
+  await expect(page.getByRole('cell', { name: '["new","paid"]' })).toBeVisible();
+
+  await page.getByRole('button', { name: /alltypes_dictionary\.parquet/ }).click();
+  await expect(page.getByRole('cell', { name: '2009-01-01T00:01:00.000Z' })).toBeVisible({
+    timeout: 30_000,
+  });
+  expect(externalRequests).toEqual([]);
 });
 
 test('reports malformed JSON without leaving the empty workspace', async ({ page }) => {

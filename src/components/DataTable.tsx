@@ -1,43 +1,7 @@
 import { useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { displayValue } from '../lib/values';
 import type { ColumnInfo, QueryRow } from '../types';
-
-function displayValue(value: unknown, type = ''): string {
-  if (value == null) {
-    return '∅';
-  }
-  if (typeof value === 'number' && /DATE|TIMESTAMP/i.test(type)) {
-    const milliseconds =
-      Math.abs(value) > 10_000_000_000_000
-        ? value / 1000
-        : Math.abs(value) < 10_000_000_000
-          ? value * 1000
-          : value;
-    const date = new Date(milliseconds);
-    if (!Number.isNaN(date.getTime())) {
-      return /TIMESTAMP/i.test(type) ? date.toISOString() : date.toISOString().slice(0, 10);
-    }
-  }
-  if (typeof value === 'object') {
-    return JSON.stringify(value) ?? '[value]';
-  }
-  if (typeof value === 'symbol') {
-    return value.description ?? 'symbol';
-  }
-  if (typeof value === 'function') {
-    return '[function]';
-  }
-  if (typeof value === 'string') {
-    return value;
-  }
-  if (typeof value === 'boolean') {
-    return value ? 'true' : 'false';
-  }
-  if (typeof value === 'number' || typeof value === 'bigint') {
-    return value.toString();
-  }
-  return '[value]';
-}
 
 export function DataTable({
   rows,
@@ -98,12 +62,8 @@ export function DataTable({
               style={{ transform: `translateY(${virtualRow.start}px)` }}
             >
               {columns.map((column) => (
-                <div
-                  role="cell"
-                  key={column.name}
-                  title={displayValue(row[column.name], column.type)}
-                >
-                  {displayValue(row[column.name], column.type)}
+                <div role="cell" key={column.name} title={displayValue(row[column.name])}>
+                  {displayValue(row[column.name])}
                 </div>
               ))}
             </div>

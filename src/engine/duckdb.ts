@@ -12,6 +12,7 @@ import type {
 } from '../types';
 import { fingerprintFile } from '../lib/files';
 import { quoteIdentifier, quoteLiteral, safeCsvProjection } from '../lib/sql';
+import { normalizeRows } from '../lib/values';
 
 const BUNDLES: duckdb.DuckDBBundles = {
   mvp: {
@@ -23,84 +24,18 @@ const BUNDLES: duckdb.DuckDBBundles = {
   },
 };
 
+// DuckDB-Wasm ships without its JSON and Parquet readers and would fetch them from
+// extensions.duckdb.org. The signed originals are served from this origin instead.
+const EXTENSION_REPOSITORY = new URL(
+  `${import.meta.env.BASE_URL}duckdb-extensions`,
+  window.location.origin,
+).toString();
+
 export type LoadFileProgress = {
   label: string;
   current: number;
   total: number;
 };
-
-const ARROW_BIG_NUMBER = Symbol.for('isArrowBigNum');
-
-function scaledDecimal(rawValue: string, scale: number): string {
-  if (scale <= 0) {
-    return rawValue;
-  }
-  const negative = rawValue.startsWith('-');
-  const digits = (negative ? rawValue.slice(1) : rawValue).padStart(scale + 1, '0');
-  const whole = digits.slice(0, -scale);
-  const fraction = digits.slice(-scale);
-  return `${negative ? '-' : ''}${whole}.${fraction}`;
-}
-
-function normalizeValue(value: unknown, decimalScale?: number): unknown {
-  if (typeof value === 'bigint') {
-    const asNumber = Number(value);
-    return Number.isSafeInteger(asNumber) ? asNumber : value.toString();
-  }
-  if (value instanceof Date) {
-    return value.toISOString();
-  }
-  if (value instanceof Uint8Array) {
-    return `[${value.byteLength} bytes]`;
-  }
-  if (
-    value &&
-    typeof value === 'object' &&
-    Boolean((value as Record<PropertyKey, unknown>)[ARROW_BIG_NUMBER])
-  ) {
-    const rawValue = (value as { [Symbol.toPrimitive](hint: 'string'): string })[
-      Symbol.toPrimitive
-    ]('string');
-    return decimalScale == null ? rawValue : scaledDecimal(rawValue, decimalScale);
-  }
-  if (Array.isArray(value)) {
-    return value.map(normalizeValue);
-  }
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>).map(([key, nested]) => [
-        key,
-        normalizeValue(nested),
-      ]),
-    );
-  }
-  return value;
-}
-
-function normalizeRows(table: Awaited<ReturnType<AsyncDuckDBConnection['query']>>): QueryRow[] {
-  const decimalScales = new Map(
-    table.schema.fields.flatMap((field) => {
-      const type = field.type as { scale?: unknown; toString(): string };
-      return typeof type.scale === 'number' && type.toString().startsWith('Decimal')
-        ? ([[field.name, type.scale]] as const)
-        : [];
-    }),
-  );
-  return table.toArray().map((row) => {
-    const candidate: unknown = row;
-    const jsonCandidate = candidate as { toJSON?: () => unknown };
-    const plain = typeof jsonCandidate.toJSON === 'function' ? jsonCandidate.toJSON() : candidate;
-    if (!plain || typeof plain !== 'object' || Array.isArray(plain)) {
-      return normalizeValue(plain) as QueryRow;
-    }
-    return Object.fromEntries(
-      Object.entries(plain as Record<string, unknown>).map(([key, value]) => [
-        key,
-        normalizeValue(value, decimalScales.get(key)),
-      ]),
-    );
-  });
-}
 
 const CSV_SAMPLE_SIZE = 20_480;
 
@@ -189,6 +124,9 @@ export class DataEngine {
       this.connection = await this.database.connect();
       await this.connection.query("SET memory_limit = '1GB'");
       await this.connection.query('SET threads = 1');
+      await this.connection.query(
+        `SET custom_extension_repository = ${quoteLiteral(EXTENSION_REPOSITORY)}`,
+      );
     })();
 
     try {
