@@ -22,6 +22,7 @@ All notable changes are documented here. The format follows
 - Show `TIME` values as a clock time instead of microseconds, and lists, structs, and maps as their content.
 - Let "greater than" and "less than" filters compare date, time, and text columns instead of failing or returning no rows.
 - Match `%` and `_` literally in "contains" filters.
+- Wrap long unbroken text in error messages so it no longer widens the page on phones.
 - Include the current chart's grouped answer in SQL exports after its query succeeds, so replay reproduces the chart as well as the shaped rows.
 - Refresh transitive dependencies so the audit reports no known vulnerabilities, without the previous version overrides.
 
