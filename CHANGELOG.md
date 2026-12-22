@@ -10,10 +10,21 @@ All notable changes are documented here. The format follows
 
 - Add a synthetic recurring CSV walkthrough, two monthly exports, expected answers, and a local recipe replay command for user validation sessions.
 
+### Changed
+
+- Upgrade the toolchain, including Vitest 5, jsdom 31, TypeScript 6, and pnpm 12, and run CI on Node.js 26. Node.js 22 now needs at least 22.22.2 and Node.js 24 at least 24.15.
+- Run the browser tests under the production content security policy.
+
 ### Fixed
 
+- Open JSON and Parquet files again: the content security policy blocked the readers that DuckDB-Wasm tried to download from a DuckDB server. The signed readers are now served with the app, so these files no longer trigger a cross-origin request.
+- Show dates close to 1970 and after 2286 correctly. A 9999-12-31 placeholder, for example, appeared as a date in 1978.
+- Show `TIME` values as a clock time instead of microseconds, and lists, structs, and maps as their content.
+- Let "greater than" and "less than" filters compare date, time, and text columns instead of failing or returning no rows.
+- Match `%` and `_` literally in "contains" filters.
+- Wrap long unbroken text in error messages so it no longer widens the page on phones.
 - Include the current chart's grouped answer in SQL exports after its query succeeds, so replay reproduces the chart as well as the shaped rows.
-- Raise development-transitive `brace-expansion` and `undici` overrides to patched versions so the high-severity dependency audit passes.
+- Refresh transitive dependencies so the audit reports no known vulnerabilities, without the previous version overrides.
 
 ## [0.1.9] - 2026-08-03
 

@@ -70,6 +70,7 @@ describe('landing analytics event contract', () => {
     class FakeIntersectionObserver implements IntersectionObserver {
       readonly root = null;
       readonly rootMargin = '';
+      readonly scrollMargin = '';
       readonly thresholds = [0.35];
 
       constructor(callback: IntersectionObserverCallback) {

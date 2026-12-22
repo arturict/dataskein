@@ -8,6 +8,10 @@ updates:
     groups:
       development-dependencies:
         dependency-type: development
+    ignore:
+      # typescript-eslint does not support TypeScript 7 yet.
+      - dependency-name: typescript
+        versions: ['>=6.1']
     open-pull-requests-limit: 5
   - package-ecosystem: github-actions
     directory: /

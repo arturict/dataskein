@@ -158,6 +158,21 @@ test('spoofed file type is rejected before DuckDB opens it', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Choose another file' })).toBeVisible();
 });
 
+test('a long unbroken error message does not widen a mobile page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app');
+  await page.locator('input[type=file]').setInputFiles({
+    name: `${'monthly_export_'.repeat(8)}.parquet`,
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from('not parquet'),
+  });
+  await expect(page.getByRole('alert')).toContainText('valid Parquet signature');
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
 test('source-file workflow makes no cross-origin requests', async ({ page }) => {
   test.setTimeout(90_000);
   const externalRequests: string[] = [];

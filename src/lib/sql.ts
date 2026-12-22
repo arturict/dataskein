@@ -8,15 +8,30 @@ export function quoteLiteral(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }
 
+/** Matches a value literally: `%` and `_` are wildcards in ILIKE. */
+function containsPattern(value: string): string {
+  const escaped = value.replace(/[\\%_]/g, '\\$&');
+  return `${quoteLiteral(`%${escaped}%`)}${escaped === value ? '' : " ESCAPE '\\'"}`;
+}
+
+/**
+ * Numbers are compared as numbers. Anything else, such as a date or a time, stays an untyped
+ * literal that DuckDB reads with the type of the column.
+ */
+function comparisonValue(value: string): string {
+  const isNumber = value.trim() !== '' && Number.isFinite(Number(value));
+  return isNumber ? `TRY_CAST(${quoteLiteral(value)} AS DOUBLE)` : quoteLiteral(value);
+}
+
 const FILTER_SQL: Record<
   Exclude<FilterOperator, 'is_empty' | 'is_not_empty'>,
   (column: string, value: string) => string
 > = {
   equals: (column, value) => `${column} = ${quoteLiteral(value)}`,
   not_equals: (column, value) => `${column} <> ${quoteLiteral(value)}`,
-  contains: (column, value) => `CAST(${column} AS VARCHAR) ILIKE ${quoteLiteral(`%${value}%`)}`,
-  greater_than: (column, value) => `${column} > TRY_CAST(${quoteLiteral(value)} AS DOUBLE)`,
-  less_than: (column, value) => `${column} < TRY_CAST(${quoteLiteral(value)} AS DOUBLE)`,
+  contains: (column, value) => `CAST(${column} AS VARCHAR) ILIKE ${containsPattern(value)}`,
+  greater_than: (column, value) => `${column} > ${comparisonValue(value)}`,
+  less_than: (column, value) => `${column} < ${comparisonValue(value)}`,
 };
 
 function filterExpression(columnName: string, operator: FilterOperator, value: string): string {
